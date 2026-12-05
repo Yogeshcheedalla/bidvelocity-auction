@@ -31,4 +31,4 @@ def test_idempotency_and_concurrent_bids():
 
     with ThreadPoolExecutor(max_workers=2) as ex:
         codes = list(ex.map(lambda p: try_bid(*p), [(tk1, "c1"), (tk2, "c2")]))
-    assert sorted(codes) == [400, 200]
+    assert sorted(codes) == [200, 400]
