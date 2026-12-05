@@ -3,7 +3,10 @@ import tempfile
 from concurrent.futures import ThreadPoolExecutor
 from fastapi.testclient import TestClient
 
-os.environ["BIDVELOCITY_DB"] = os.path.join(tempfile.gettempdir(), "test_bidvelocity.db")
+_db = os.path.join(tempfile.gettempdir(), "test_bidvelocity.db")
+if os.path.exists(_db):
+    os.remove(_db)
+os.environ["BIDVELOCITY_DB"] = _db
 from app.main import app  # noqa: E402
 
 client = TestClient(app)
