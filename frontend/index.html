@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>BidVelocity — Real-Time Auction Platform</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; background: #0a0c12; color: #f3f4f6; margin: 0; padding: 28px; }
+    .wrap { max-width: 900px; margin: 0 auto; }
+    .card { background: #121520; border: 1px solid rgba(255,255,255,0.08); border-radius: 14px; padding: 16px; margin-bottom: 14px; }
+    input { background: #090b10; border: 1px solid rgba(255,255,255,0.14); border-radius: 9px; color: #fff; padding: 9px 12px; }
+    button { background: #f59e0b; color: #111827; border: none; border-radius: 9px; padding: 9px 15px; font-weight: 700; cursor: pointer; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>BidVelocity — Real-Time Auction Platform</h1>
+    <div class="card">
+      <input id="title" placeholder="Item title" />
+      <input id="price" type="number" value="100" />
+      <button onclick="createAuction()">Create Auction</button>
+    </div>
+    <div id="list"></div>
+  </div>
+  <script>
+    let token = "";
+    async function ensureToken() {
+      if (token) return token;
+      const r = await fetch("/api/auth/token", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({username: "bidder_demo"}) });
+      token = (await r.json()).token;
+      return token;
+    }
+    async function createAuction() {
+      const title = document.getElementById("title").value || "MacBook Pro M4";
+      const starting_price = parseFloat(document.getElementById("price").value || "100");
+      await fetch("/api/auctions", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({title, starting_price}) });
+      load();
+    }
+    async function placeBid(id, nextAmt) {
+      const tk = await ensureToken();
+      await fetch(`/api/auctions/${id}/bid`, {
+        method: "POST",
+        headers: {"Content-Type":"application/json", "Authorization": "Bearer " + tk},
+        body: JSON.stringify({ amount: nextAmt, idempotency_key: "idem_" + Date.now() })
+      });
+      load();
+    }
+    async function load() {
+      const d = await (await fetch("/api/auctions")).json();
+      document.getElementById("list").innerHTML = d.auctions.map(a => `<div class="card"><b>${a.title}</b> — $${a.current_price} (v${a.version}) <button onclick="placeBid('${a.id}', ${a.current_price + 10})">Bid $${a.current_price + 10}</button></div>`).join("");
+    }
+    load();
+  </script>
+</body>
+</html>
